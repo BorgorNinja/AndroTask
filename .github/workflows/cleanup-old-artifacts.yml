@@ -1,0 +1,48 @@
+name: Clean up old workflow artifacts
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete workflow artifacts older than 3 days
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const cutoff = Date.now() - 3 * 24 * 60 * 60 * 1000;
+            let page = 1;
+            let deleted = 0;
+
+            while (true) {
+              const { data } = await github.rest.actions.listArtifactsForRepo({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                per_page: 100,
+                page
+              });
+
+              if (data.artifacts.length === 0) break;
+
+              for (const artifact of data.artifacts) {
+                if (Date.parse(artifact.created_at) < cutoff) {
+                  await github.rest.actions.deleteArtifact({
+                    owner: context.repo.owner,
+                    repo: context.repo.repo,
+                    artifact_id: artifact.id
+                  });
+                  deleted++;
+                }
+              }
+
+              if (data.artifacts.length < 100) break;
+              page++;
+            }
+
+            core.info(`Deleted ${deleted} artifact(s) older than 3 days.`);
