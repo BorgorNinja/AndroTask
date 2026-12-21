@@ -83,10 +83,10 @@ jobs:
           find app/build/outputs -type f -name "*.apk" -print || true
 
       - name: Upload APK Artifacts
-        if: always()
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: AndroTask-APKs-${{ github.run_number }}
+          name: AndroTask-APKs-${{ github.sha }}
           path: |
             app/build/outputs/apk/debug/*.apk
             app/build/outputs/apk/release/*.apk
